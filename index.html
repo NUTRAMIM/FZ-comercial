@@ -4,6 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Facilzap — Atendimento Comercial</title>
+    <meta name="description" content="Converse com a Facilzap e encontre o plano ideal para seu negócio">
+    <meta name="theme-color" content="#075E54">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='20' cy='20' r='20' fill='%2325D366'/%3E%3Ctext x='20' y='26' text-anchor='middle' fill='white' font-size='18' font-weight='bold'%3EFZ%3C/text%3E%3C/svg%3E">
   <style>
     /* 1. CSS Variables and Reset */
     :root {
@@ -99,6 +104,24 @@
     .plan-card .plan-btn { display: inline-block; margin-top: 10px; padding: 8px 20px; background: var(--fz-green-light); color: white; border: none; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; transition: filter 0.15s; }
     .plan-card .plan-btn:hover { filter: brightness(1.08); }
     @keyframes msgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .chat-container {
+        animation: containerIn 0.3s ease-out;
+    }
+    @keyframes containerIn {
+        from { opacity: 0; transform: scale(0.98); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
+    @supports (padding: env(safe-area-inset-bottom)) {
+        .chat-input-area {
+            padding-bottom: calc(6px + env(safe-area-inset-bottom));
+        }
+        .chat-header {
+            padding-top: calc(10px + env(safe-area-inset-top));
+            height: calc(var(--header-height) + env(safe-area-inset-top));
+        }
+    }
   </style>
 </head>
 <body>
