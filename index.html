@@ -179,7 +179,7 @@
     (function() {
         'use strict';
 
-        const WEBHOOK_URL = 'https://nutramim-n8n.ev7c2h.easypanel.host/webhook/fbad6aed-1397-4a03-93ea-30f38cdb7ef3';
+        const WEBHOOK_URL = 'https://nutramim-n8n.ev7c2h.easypanel.host/webhook/fbad6aed-1397-4a03-93ea-30f38cdb7ef5';
         const SESSION_KEY = 'facilzap_chat_session';
 
         const state = {
@@ -307,14 +307,35 @@
             });
         }
 
-        // Task 4: Webhook Integration
+        function sleep(ms) {
+            return new Promise(function(resolve) { setTimeout(resolve, ms); });
+        }
+
+        async function renderSplitMessages(messages) {
+            for (var i = 0; i < messages.length; i++) {
+                var chunk = messages[i];
+                if (i > 0 && chunk.delay > 0) {
+                    headerStatus.textContent = 'digitando...';
+                    renderTypingIndicator();
+                    await sleep(chunk.delay);
+                    removeTypingIndicator();
+                }
+                addMessage({
+                    type: 'text',
+                    direction: 'received',
+                    text: chunk.text,
+                    time: getTimestamp()
+                });
+            }
+        }
+
         async function sendToWebhook(userMessage) {
             state.isTyping = true;
             headerStatus.textContent = 'digitando...';
             renderTypingIndicator();
 
             try {
-                const response = await fetch(WEBHOOK_URL, {
+                var response = await fetch(WEBHOOK_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -328,22 +349,26 @@
                     throw new Error('HTTP ' + response.status);
                 }
 
-                const data = await response.json();
-
+                var data = await response.json();
                 removeTypingIndicator();
+
+                if (data.messages && Array.isArray(data.messages)) {
+                    await renderSplitMessages(data.messages);
+                } else {
+                    var replyText = typeof data === 'string'
+                        ? data
+                        : data.output || data.response || data.message || data.text || JSON.stringify(data);
+
+                    addMessage({
+                        type: 'text',
+                        direction: 'received',
+                        text: replyText,
+                        time: getTimestamp()
+                    });
+                }
+
                 state.isTyping = false;
                 headerStatus.textContent = 'online';
-
-                const replyText = typeof data === 'string'
-                    ? data
-                    : data.output || data.response || data.message || data.text || JSON.stringify(data);
-
-                addMessage({
-                    type: 'text',
-                    direction: 'received',
-                    text: replyText,
-                    time: getTimestamp()
-                });
 
             } catch (error) {
                 removeTypingIndicator();
