@@ -5,7 +5,7 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "fbad6aed-1397-4a03-93ea-30f38cdb7ef5",
-        "responseMode": "lastNode",
+        "responseMode": "responseNode",
         "options": {
           "responseHeaders": {
             "entries": [
@@ -162,6 +162,26 @@
       "position": [1740, 300],
       "id": "node-parse-split",
       "name": "Formatar Resposta"
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [2000, 300],
+      "id": "node-respond",
+      "name": "Respond to Webhook"
     }
   ],
   "connections": {
@@ -236,6 +256,17 @@
         [
           {
             "node": "Formatar Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar Resposta": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
