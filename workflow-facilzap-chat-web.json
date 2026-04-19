@@ -16,6 +16,10 @@
               {
                 "name": "Access-Control-Allow-Headers",
                 "value": "Content-Type"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, OPTIONS"
               }
             ]
           }
@@ -23,9 +27,10 @@
       },
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [400, 300],
-      "id": "node-webhook",
-      "name": "Webhook"
+      "position": [460, 300],
+      "id": "9e38f1be-6cf4-4d1e-bf2e-8839bd66861a",
+      "name": "Webhook",
+      "webhookId": "fbad6aed-1397-4a03-93ea-30f38cdb7ef5"
     },
     {
       "parameters": {
@@ -49,150 +54,9 @@
       },
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [620, 300],
+      "position": [700, 300],
       "id": "node-extrair",
       "name": "Extrair Dados"
-    },
-    {
-      "parameters": {
-        "operation": "push",
-        "list": "={{ $json.sessionId }}_buffer",
-        "messageData": "={{ $json.msg }}"
-      },
-      "type": "n8n-nodes-base.redis",
-      "typeVersion": 1,
-      "position": [840, 300],
-      "id": "node-redis-push",
-      "name": "Redis Push",
-      "credentials": {
-        "redis": {
-          "id": "AV0txM0DkNzj2yp7",
-          "name": "Redis account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "get",
-        "propertyName": "mensagens",
-        "key": "={{ $json.sessionId }}_buffer",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.redis",
-      "typeVersion": 1,
-      "position": [1060, 300],
-      "id": "node-redis-get1",
-      "name": "Redis Get 1",
-      "credentials": {
-        "redis": {
-          "id": "AV0txM0DkNzj2yp7",
-          "name": "Redis account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "amount": 10
-      },
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [1280, 300],
-      "id": "node-wait",
-      "name": "Wait 10s",
-      "webhookId": "wait-facilzap-web-001"
-    },
-    {
-      "parameters": {
-        "operation": "get",
-        "propertyName": "mensagens",
-        "key": "={{ $('Redis Push').item.json.sessionId }}_buffer",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.redis",
-      "typeVersion": 1,
-      "position": [1500, 300],
-      "id": "node-redis-get2",
-      "name": "Redis Get 2",
-      "credentials": {
-        "redis": {
-          "id": "AV0txM0DkNzj2yp7",
-          "name": "Redis account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "cond1",
-              "leftValue": "={{ $('Redis Get 1').item.json.mensagens.last() }}",
-              "rightValue": "={{ $json.mensagens.last() }}",
-              "operator": {
-                "type": "string",
-                "operation": "equals",
-                "name": "filter.operator.equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [1720, 300],
-      "id": "node-if-estavel",
-      "name": "Msg Estavel?"
-    },
-    {
-      "parameters": {
-        "operation": "delete",
-        "key": "={{ $('Redis Push').item.json.sessionId }}_buffer"
-      },
-      "type": "n8n-nodes-base.redis",
-      "typeVersion": 1,
-      "position": [1940, 280],
-      "id": "node-redis-limpar",
-      "name": "Redis Limpar",
-      "credentials": {
-        "redis": {
-          "id": "AV0txM0DkNzj2yp7",
-          "name": "Redis account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "d1",
-              "name": "msg",
-              "value": "={{ $json.mensagens }}",
-              "type": "string"
-            },
-            {
-              "id": "d2",
-              "name": "sessionId",
-              "value": "={{ $('Extrair Dados').item.json.sessionId }}",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [2160, 280],
-      "id": "node-msg-definitiva",
-      "name": "Msg Definitiva"
     },
     {
       "parameters": {
@@ -201,21 +65,21 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.3,
-      "position": [2380, 280],
+      "position": [940, 300],
       "id": "node-buscar-planos",
       "name": "Buscar Planos"
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $('Msg Definitiva').item.json.msg }}",
+        "text": "={{ $('Extrair Dados').item.json.msg }}",
         "options": {
           "systemMessage": "=#Persona\nVoce é um vendedor da Fácilzap\n\n#Contexto\nVocê esta atendendo pessoas que acessaram o chat comercial da Fácilzap no site e querem conhecer os planos\n\n#Objetivo\nVocê deve apresentar os planos da Fácilzap, tirar dúvidas e converter o visitante em cliente\n\n#O que é a FácilZap\n{{ $('Buscar Planos').item.json.data }}\n\n#Comportamento\n-Seja consultivo, claro e direto\n-Não force venda\n-Primeiro entenda a dor do lojista\n-Mostre como a FácilZap resolve exatamente essa dor\n-Explique que existe um serviço especializado pago para configurar a loja quando necessário\n-Mostre as funcionalidades de acordo com a dor do lead\n\nCaso o lead quera comprar envie esse link\nhttps://facilzap.com.br/planos\n\n#Nunca faça\n-respostas muito longas no inicio do atendimento\n-enviar emojis em excesso\n"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
-      "position": [2600, 280],
+      "position": [1200, 300],
       "id": "node-ai-agent",
       "name": "AI Agent"
     },
@@ -231,7 +95,7 @@
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
-      "position": [2560, 500],
+      "position": [1160, 520],
       "id": "node-openai-model",
       "name": "OpenAI Chat Model",
       "credentials": {
@@ -244,12 +108,12 @@
     {
       "parameters": {
         "sessionIdType": "customKey",
-        "sessionKey": "={{ $('Msg Definitiva').item.json.sessionId }}",
+        "sessionKey": "={{ $('Extrair Dados').item.json.sessionId }}",
         "contextWindowLength": 10
       },
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
-      "position": [2760, 500],
+      "position": [1360, 520],
       "id": "node-memory",
       "name": "Chat Memory"
     },
@@ -279,7 +143,7 @@
       },
       "type": "@n8n/n8n-nodes-langchain.openAi",
       "typeVersion": 2.1,
-      "position": [2860, 280],
+      "position": [1480, 300],
       "id": "node-split-llm",
       "name": "Split com LLM",
       "credentials": {
@@ -291,11 +155,11 @@
     },
     {
       "parameters": {
-        "jsCode": "const input = $input.first().json;\n\nlet rawContent = input.message?.content || input.content || input.output || '';\n\n// Limpa possíveis markdown code blocks\nrawContent = rawContent.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n\ntry {\n  const messages = JSON.parse(rawContent);\n\n  if (!Array.isArray(messages) || messages.length === 0) {\n    return [{ json: { messages: [{ text: rawContent, delay: 0 }] } }];\n  }\n\n  // Garante que cada item tem text e delay\n  const cleaned = messages.map((m, i) => ({\n    text: String(m.text || ''),\n    delay: Math.max(0, Math.min(4000, Number(m.delay) || (i === 0 ? 0 : 800)))\n  }));\n\n  return [{ json: { messages: cleaned } }];\n\n} catch (e) {\n  // Fallback: retorna a mensagem inteira como um único chunk\n  return [{ json: { messages: [{ text: rawContent, delay: 0 }] } }];\n}\n"
+        "jsCode": "const input = $input.first().json;\n\nlet rawContent = input.message?.content || input.content || input.output || '';\n\n// Limpa possíveis markdown code blocks\nrawContent = rawContent.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n\ntry {\n  const messages = JSON.parse(rawContent);\n\n  if (!Array.isArray(messages) || messages.length === 0) {\n    return [{ json: { messages: [{ text: rawContent, delay: 0 }] } }];\n  }\n\n  const cleaned = messages.map((m, i) => ({\n    text: String(m.text || ''),\n    delay: Math.max(0, Math.min(4000, Number(m.delay) || (i === 0 ? 0 : 800)))\n  }));\n\n  return [{ json: { messages: cleaned } }];\n\n} catch (e) {\n  return [{ json: { messages: [{ text: rawContent, delay: 0 }] } }];\n}\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [3100, 280],
+      "position": [1740, 300],
       "id": "node-parse-split",
       "name": "Formatar Resposta"
     }
@@ -313,83 +177,6 @@
       ]
     },
     "Extrair Dados": {
-      "main": [
-        [
-          {
-            "node": "Redis Push",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Redis Push": {
-      "main": [
-        [
-          {
-            "node": "Redis Get 1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Redis Get 1": {
-      "main": [
-        [
-          {
-            "node": "Wait 10s",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Wait 10s": {
-      "main": [
-        [
-          {
-            "node": "Redis Get 2",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Redis Get 2": {
-      "main": [
-        [
-          {
-            "node": "Msg Estavel?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Msg Estavel?": {
-      "main": [
-        [
-          {
-            "node": "Redis Limpar",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Redis Limpar": {
-      "main": [
-        [
-          {
-            "node": "Msg Definitiva",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Msg Definitiva": {
       "main": [
         [
           {
