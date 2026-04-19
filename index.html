@@ -153,7 +153,264 @@
   </div>
 
   <script>
-    // JS será adicionado nas Tasks 3-6
+    (function() {
+        'use strict';
+
+        const WEBHOOK_URL = 'https://nutramim-n8n.ev7c2h.easypanel.host/webhook/fbad6aed-1397-4a03-93ea-30f38cdb7ef3';
+        const SESSION_KEY = 'facilzap_chat_session';
+
+        const state = {
+            messages: [],
+            isTyping: false,
+            sessionId: null,
+        };
+
+        const $ = (sel) => document.querySelector(sel);
+        const chatMessages = $('#chatMessages');
+        const messageInput = $('#messageInput');
+        const sendBtn = $('#sendBtn');
+        const headerStatus = $('#headerStatus');
+
+        function generateSessionId() {
+            return 'fz_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        function getTimestamp() {
+            return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function saveSession() {
+            try {
+                sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+                    messages: state.messages,
+                    sessionId: state.sessionId
+                }));
+            } catch(e) {}
+        }
+
+        function loadSession() {
+            try {
+                const saved = sessionStorage.getItem(SESSION_KEY);
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    state.messages = data.messages || [];
+                    state.sessionId = data.sessionId;
+                    return true;
+                }
+            } catch(e) {}
+            return false;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatMessageText(text) {
+            let formatted = escapeHtml(text);
+            formatted = formatted.replace(/\*(.+?)\*/g, '<strong>$1</strong>');
+            formatted = formatted.replace(/_(.+?)_/g, '<em>$1</em>');
+            formatted = formatted.replace(/~(.+?)~/g, '<del>$1</del>');
+            formatted = formatted.replace(/\n/g, '<br>');
+            return formatted;
+        }
+
+        function createCheckSvg() {
+            return '<svg viewBox="0 0 16 11"><path d="M11.07.66 4.34 7.4 1.72 4.78.3 6.2l4.04 4.04L12.48 2.08z M7.6 7.4 5 4.78 3.57 6.2l4.04 4.04 1.42-1.42z" fill="currentColor"/></svg>';
+        }
+
+        function renderMessage(msg) {
+            const row = document.createElement('div');
+
+            if (msg.type === 'system') {
+                row.className = 'system-message';
+                row.textContent = msg.text;
+                return row;
+            }
+
+            row.className = 'message-row ' + msg.direction;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+
+            const checkHtml = msg.direction === 'sent' ? '<span class="message-check">' + createCheckSvg() + '</span>' : '';
+            const metaHtml = '<span class="message-meta"><span class="message-time">' + msg.time + '</span>' + checkHtml + '</span>';
+
+            if (msg.html) {
+                bubble.innerHTML = msg.html + metaHtml;
+            } else {
+                bubble.innerHTML = '<span class="message-text">' + formatMessageText(msg.text) + '</span>' + metaHtml;
+            }
+
+            row.appendChild(bubble);
+            return row;
+        }
+
+        function renderTypingIndicator() {
+            const existing = chatMessages.querySelector('.typing-indicator');
+            if (existing) existing.remove();
+
+            const row = document.createElement('div');
+            row.className = 'message-row received typing-indicator active';
+            row.innerHTML = '<div class="typing-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+            chatMessages.appendChild(row);
+            scrollToBottom();
+        }
+
+        function removeTypingIndicator() {
+            const el = chatMessages.querySelector('.typing-indicator');
+            if (el) el.remove();
+        }
+
+        function renderAllMessages() {
+            chatMessages.innerHTML = '';
+            state.messages.forEach(function(msg) {
+                chatMessages.appendChild(renderMessage(msg));
+            });
+            scrollToBottom();
+        }
+
+        function addMessage(msg) {
+            state.messages.push(msg);
+            chatMessages.appendChild(renderMessage(msg));
+            saveSession();
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            requestAnimationFrame(function() {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            });
+        }
+
+        // Task 4: Webhook Integration
+        async function sendToWebhook(userMessage) {
+            state.isTyping = true;
+            headerStatus.textContent = 'digitando...';
+            renderTypingIndicator();
+
+            try {
+                const response = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: userMessage,
+                        sessionId: state.sessionId,
+                        timestamp: new Date().toISOString()
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+
+                const data = await response.json();
+
+                removeTypingIndicator();
+                state.isTyping = false;
+                headerStatus.textContent = 'online';
+
+                const replyText = typeof data === 'string'
+                    ? data
+                    : data.output || data.response || data.message || data.text || JSON.stringify(data);
+
+                addMessage({
+                    type: 'text',
+                    direction: 'received',
+                    text: replyText,
+                    time: getTimestamp()
+                });
+
+            } catch (error) {
+                removeTypingIndicator();
+                state.isTyping = false;
+                headerStatus.textContent = 'online';
+
+                addMessage({
+                    type: 'text',
+                    direction: 'received',
+                    text: 'Desculpe, estou com dificuldades técnicas no momento. Tente novamente em alguns instantes.',
+                    time: getTimestamp()
+                });
+            }
+        }
+
+        // Task 5: Input Handling
+        function autoResizeInput() {
+            messageInput.style.height = 'auto';
+            messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
+        }
+
+        function handleSend() {
+            var text = messageInput.value.trim();
+            if (!text || state.isTyping) return;
+
+            addMessage({
+                type: 'text',
+                direction: 'sent',
+                text: text,
+                time: getTimestamp()
+            });
+
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+            sendBtn.disabled = true;
+
+            sendToWebhook(text);
+        }
+
+        messageInput.addEventListener('input', function() {
+            autoResizeInput();
+            sendBtn.disabled = messageInput.value.trim().length === 0;
+        });
+
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+            }
+        });
+
+        sendBtn.addEventListener('click', handleSend);
+
+        messageInput.addEventListener('focus', function() {
+            setTimeout(function() { scrollToBottom(); }, 300);
+        });
+
+        // Task 6: Welcome Flow & Init
+        function initChat() {
+            var hasSession = loadSession();
+
+            if (hasSession && state.messages.length > 0) {
+                renderAllMessages();
+            } else {
+                state.sessionId = generateSessionId();
+
+                addMessage({
+                    type: 'system',
+                    text: 'Chat protegido com criptografia de ponta a ponta.'
+                });
+
+                setTimeout(function() {
+                    addMessage({
+                        type: 'text',
+                        direction: 'received',
+                        text: 'Olá! Seja bem-vindo(a) à *Facilzap*! \u{1F49A}\n\nSou o assistente comercial e estou aqui para te ajudar a encontrar o plano ideal para o seu negócio.\n\nComo posso te ajudar hoje?',
+                        time: getTimestamp()
+                    });
+                }, 600);
+            }
+
+            messageInput.focus();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initChat);
+        } else {
+            initChat();
+        }
+    })();
   </script>
 </body>
 </html>
